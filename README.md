@@ -573,3 +573,101 @@ e40e8ebb8901d0d5b45227235aee1d583c5b414e543e0752612a5e0c8a16708d *promo.tar.gz
 
 Что плохого в схеме «для прода пересоберём заново»?
 Тогда в прод могут пройти изменения, которые не были проверены до этого.
+
+## pro09-pipeline
+```bash
+#!/usr/bin/env bash
+# pipeline.sh — мини-CI/CD: публикация → деплой → проверка
+# Использование: ./pipeline.sh <версия>
+set -euo pipefail
+
+VERSION="${1:?Использование: ./pipeline.sh <версия>}"
+
+echo "=== Этап 1: публикация $VERSION ==="
+# 1. ВПИШИТЕ вызов скрипта публикации из pro02 с передачей версии:
+SOURCE_VERSION=$(cat ../task06-build-app/myapp/VERSION)
+
+if [[ "$SOURCE_VERSION" != "$VERSION" ]]; then
+  echo "Ошибка публикации: запрошена $VERSION, в myapp/VERSION указана $SOURCE_VERSION" >&2
+  exit 1
+fi
+
+cd ../pro02-publish
+./publish.sh "$VERSION"
+
+
+echo "=== Этап 2: деплой ==="
+# 2. ВПИШИТЕ вызов скрипта деплоя из pro03:
+cd ../pro03-deploy
+./deploy.sh
+
+echo "=== Этап 3: проверка ==="
+ACTUAL=$(cat ../pro03-deploy/deploy/VERSION)
+# 3. ВПИШИТЕ условие: развёрнутая версия должна равняться запрошенной:
+if [[ "$ACTUAL" == "$VERSION" ]]; then
+  echo "OK: в продуктиве версия $ACTUAL"
+else
+  echo "ПРОВАЛ: просили $VERSION, а развернулась $ACTUAL" >&2
+  exit 1
+fi
+```
+
+```
+$ ./pipeline.sh 1.3.0
+=== Этап 1: публикация 1.3.0 ===
+Опубликовано: myapp-local/myapp/1.3.0/myapp-1.3.0.tar.gz
+=== Этап 2: деплой ===
+Последняя версия: 1.3.0
+Развёрнута версия: 1.3.0
+=== Этап 3: проверка ===
+OK: в продуктиве версия 1.3.0
+```
+
+```
+$ ./pipeline.sh 9.9.9
+=== Этап 1: публикация 9.9.9 ===
+Ошибка публикации: запрошена 9.9.9, в myapp/VERSION указана 1.3.0
+```
+
+## pro10-ci
+```yml
+name: publish
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Подготовить приложение
+        run: |
+          mkdir myapp
+          echo "print('hello from CI')" > myapp/main.py
+          echo "${{ github.run_number }}" > myapp/VERSION
+
+      - name: Упаковать артефакт
+        # 1. ВПИШИТЕ команду упаковки myapp в myapp-<номер>.tar.gz:
+        run: tar -czf myapp-${{ github.run_number }}.tar.gz -C myapp .
+
+      - name: Опубликовать в Artifactory
+        run: |
+          # 2. ВПИШИТЕ флаг curl для загрузки файла:
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -u "${{ secrets.ART_USER }}:${{ secrets.ART_PASSWORD }}" \
+            -T myapp-${{ github.run_number }}.tar.gz \
+            "${{ secrets.ART_URL }}/myapp-local/myapp/${{ github.run_number }}/myapp-${{ github.run_number }}.tar.gz")
+          # 4. ВПИШИТЕ код успешной загрузки:
+          if [ "$CODE" != "201" ]; then
+            echo "Публикация не удалась: HTTP $CODE"
+            exit 1
+          fi
+          echo "Опубликовано, код $CODE"
+```
+
+Чем запуск пайплайна в CI отличается от запуска `publish.sh` на своём ноутбуке (подумайте про воспроизводимость и «у меня работало»)?
+
+Локально могут использоваться одни версии инструментов и переменные окружения, которых может не быть в Git. В CI всё это можно зафиксировать так, чтобы запуск было легко воспроизвести.
