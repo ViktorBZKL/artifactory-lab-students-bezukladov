@@ -453,3 +453,123 @@ HTTP-ъюф: 403
 
 Почему CI-пользователю не дают право удалять?
 Существует принцип согласно которому пользователю нужно выдать только необходимые для задачи права. В CI-пайплане обычно происходит загрузка, тестирование, сброка, загрузка в хранилище. Для выполнения этих действий не нужны права на удаление
+
+## pro05-secrets
+```
+PASSWORD="${ART_PASSWORD:?Задайте переменную ART_PASSWORD}"
+```
+
+```
+$ curl -n http://localhost:8081/artifactory/api/repositories
+[ {
+  "key" : "example-repo-local",
+  "description" : "Example artifactory repository",
+  "type" : "LOCAL",
+  "url" : "http://localhost:8081/artifactory/example-repo-local",
+  "packageType" : "Generic"
+}, {
+  "key" : "myapp-local",
+  "description" : "",
+  "type" : "LOCAL",
+  "url" : "http://localhost:8081/artifactory/myapp-local",
+  "packageType" : "Generic"
+} ]
+```
+
+```
+$ curl -n
+curl: (2) no URL specified!
+curl: try 'curl --help' or 'curl --manual' for more information
+```
+
+Какой из способов выбрали бы для CI-сервера и почему?
+Я бы использовал метод с переменной окружения, пароль можно записать в хранилище секретов CI и использовать его при необходимости.
+
+## pro06-secrets
+```
+$ time curl -s -u admin:password -o /dev/null \
+  http://localhost:8081/artifactory/maven-central/junit/junit/4.13.2/junit-4.13.2.jar
+
+real    0m0.854s
+user    0m0.015s
+sys     0m0.061s
+```
+
+```
+$ time curl -s -u admin:password -o /dev/null \
+  http://localhost:8081/artifactory/maven-central/junit/junit/4.13.2/junit-4.13.2.jar
+
+real    0m0.097s
+user    0m0.030s
+sys     0m0.030s
+```
+
+![pro06-secrets](image4.png)
+
+Чем remote-репозиторий отличается от local?
+
+Remote-репозиторий хранится на удаленном/другом сервере/компьютере, local хранится на устройстве, с которого идет работа.
+
+## pro07-virtual
+
+```
+$ curl -s -u admin:password -o /dev/null -w "%{http_code}\n" \
+  http://localhost:8081/artifactory/myapp-all/junit/junit/4.13.2/junit-4.13.2.jar
+200
+```
+
+Что будет, если в local и в remote лежит файл с одинаковым путём, и почему порядок важен для безопасности (ключевые слова: dependency confusion)?
+
+Если в local и в remote лежит файл с одинаковым путём, то будет загружаться из local. Dependency confusion это тип атаки, суть которой в подмене пакетов, поэтому порядок обеспечивает безопасность.
+
+## pro08-promotion
+
+```
+$ curl -u admin:password -T myapp-1.2.0.tar.gz \
+  http://localhost:8081/artifactory/myapp-dev-local/myapp/1.2.0/myapp-1.2.0.tar.gz
+{
+  "repo" : "myapp-dev-local",
+  "path" : "/myapp/1.2.0/myapp-1.2.0.tar.gz",
+  "created" : "2026-12-04T12:26:39.032Z",
+  "createdBy" : "admin",
+  "downloadUri" : "http://localhost:8081/artifactory/myapp-dev-local/myapp/1.2.0/myapp-1.2.0.tar.gz",
+  "mimeType" : "application/x-gzip",
+  "size" : "225",
+  "checksums" : {
+    "sha1" : "2257683b7595089fab96a988f1d9290179c1250f",
+    "md5" : "074f8018d29f93d13e08901808b842a6",
+    "sha256" : "e40e8ebb8901d0d5b45227235aee1d583c5b414e543e0752612a5e0c8a16708d"
+  },
+  "originalChecksums" : {
+    "sha256" : "e40e8ebb8901d0d5b45227235aee1d583c5b414e543e0752612a5e0c8a16708d"
+  },
+  "uri" : "http://localhost:8081/artifactory/myapp-dev-local/myapp/1.2.0/myapp-1.2.0.tar.gz"
+}
+
+$ curl -u admin:password -T promo.tar.gz \
+  http://localhost:8081/artifactory/myapp-prod-local/myapp/1.2.0/myapp-1.2.0.tar.gz
+{
+  "repo" : "myapp-prod-local",
+  "path" : "/myapp/1.2.0/myapp-1.2.0.tar.gz",
+  "created" : "2026-12-04T12:27:32.902Z",
+  "createdBy" : "admin",
+  "downloadUri" : "http://localhost:8081/artifactory/myapp-prod-local/myapp/1.2.0/myapp-1.2.0.tar.gz",
+  "mimeType" : "application/x-gzip",
+  "size" : "225",
+  "checksums" : {
+    "sha1" : "2257683b7595089fab96a988f1d9290179c1250f",
+    "md5" : "074f8018d29f93d13e08901808b842a6",
+    "sha256" : "e40e8ebb8901d0d5b45227235aee1d583c5b414e543e0752612a5e0c8a16708d"
+  },
+  "originalChecksums" : {
+    "sha256" : "e40e8ebb8901d0d5b45227235aee1d583c5b414e543e0752612a5e0c8a16708d"
+  },
+  "uri" : "http://localhost:8081/artifactory/myapp-prod-local/myapp/1.2.0/myapp-1.2.0.tar.gz"
+}
+
+$ shasum -a 256 promo.tar.gz
+e40e8ebb8901d0d5b45227235aee1d583c5b414e543e0752612a5e0c8a16708d *promo.tar.gz
+```
+
+Что плохого в схеме «для прода пересоберём заново»?
+Тогда в прод могут пройти изменения, которые не были проверены до этого.
