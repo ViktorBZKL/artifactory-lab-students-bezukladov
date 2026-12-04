@@ -1,79 +1,455 @@
-# Лабораторная работа: JFrog Artifactory
+# Отчет
 
-**Что делаем:** поднимаем свой менеджер артефактов и учимся работать
-с ним из командной строки: публиковать, скачивать, проверять,
-автоматизировать.
-
-## Как работать
-
-1. Задания лежат в папках `task01-...` … `task15-...`.
-   Выполняйте **по порядку** — каждое опирается на предыдущее.
-2. В каждой папке свой `README.md` с подробными шагами. Команды даны
-   целиком; иногда есть пропуск `____` или пометка **ВПИШИТЕ** — туда
-   подставьте своё значение (пароль, версию, одно слово).
-3. `pro01`…`pro10` — задания повышенной сложности для тех, кто закончил
-   базу. Там скрипты дописываются самостоятельнее.
-4. По каждому заданию в конце написано, что сдать в отчёт
-   (скриншот или вывод команды).
-
-## Подготовка
-
-```bash
-git clone <ссылка-на-репозиторий>
-cd artifactory-lab-students
+## task01-run
+```
+$ docker compose up -d
+[+] Running 19/19
+ ✔ artifactory Pulled                                                                                 186.3s
+   ✔ 67ed6ac68c7a Pull complete                                                                         5.1s
+   ✔ a016638a05ab Pull complete                                                                         5.2s
+   ✔ 4f4fb700ef54 Pull complete                                                                         5.2s
+   ✔ 03a93f61d5bc Pull complete                                                                         5.2s
+   ✔ bfc6e5f6009f Pull complete                                                                         5.6s
+   ✔ 26a8f088c268 Pull complete                                                                         5.7s
+   ✔ bb8a18597d0f Pull complete                                                                         5.7s
+   ✔ 25bba7788f4f Pull complete                                                                         5.7s
+   ✔ 8d5cb9b58f57 Pull complete                                                                         5.7s
+   ✔ 7b4ff975677c Pull complete                                                                         5.7s
+   ✔ 87126bef2d60 Pull complete                                                                         5.8s
+   ✔ 212f0ec9b067 Pull complete                                                                         5.9s
+   ✔ 0aab46daad8b Pull complete                                                                        46.9s
+   ✔ 800e54f99bc8 Pull complete                                                                       182.5s
+   ✔ ca2388ea23e9 Pull complete                                                                       183.0s
+   ✔ 72a7b0c3cfe1 Pull complete                                                                       183.1s
 ```
 
-Дальше — в `task01-run/README.md`.
+```
+$ docker compose ps
+NAME                   IMAGE                                                   COMMAND                  SERVICE       CREATED          STATUS                             PORTS
+artifactory            releases-docker.jfrog.io/jfrog/artifactory-oss:latest   "/usr/local/bin/fips…"   artifactory   31 seconds ago   Up 24 seconds (health: starting)   0.0.0.0:8081-8082->8081-8082/tcp
+artifactory-postgres   postgres:16-alpine                                      "docker-entrypoint.s…"   postgres      35 seconds ago   Up 30 seconds (healthy)            5432/tcp
+```
 
-## Карта заданий
+## task02-health
+```
+$ curl http://localhost:8082/router/api/v1/system/health
+{
+        "router": {
+                "node_id": "8e8d1eeafbce",
+                "state": "HEALTHY",
+                "message": "OK",
+                "required_service_types": [
+                        "jfrt",
+                        "jfac",
+                        "jfmd",
+                        "jffe",
+                        "jfob",
+                        "jfcfg",
+                        "jfevt",
+                        "jftpl",
+                        "jfbus"
+                ]
+        },
+        "services": [
+                {
+                        "service_id": "jfac@01m8vcwkfrpy1f1naecard0410",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jfbus@01m8vcw44w9a5c0hwrf8fn12my",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jfcfg@01m8vcwkfrpy1f1naecard0410",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jfevt@01m8vcwkfrpy1f1naecard0410",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jffe@01m8vcwkfrpy1f1naecard0410",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jfmd@01m8vcwp93xd38zftzaeprkt0v",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jfob@01m8vcw44w9a5c0hwrf8fn12my",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jfrt@01m8vcwwz5tchz1zbv184a12pz",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                },
+                {
+                        "service_id": "jftpl@0000",
+                        "node_id": "8e8d1eeafbce",
+                        "state": "HEALTHY",
+                        "message": "OK"
+                }
+        ]
+}
+```
 
-**Базовый уровень**
+```
+$ curl -o /dev/null -w "%{http_code}\n" http://localhost:8082/ui/
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100 24853    0 24853    0     0  1457k      0 --:--:-- --:--:-- --:--:-- 1516k
+200
+```
 
-| Папка | Тема |
-|---|---|
-| `task01-run` | Запуск стенда |
-| `task02-health` | Проверка готовности |
-| `task03-login` | Вход в интерфейс, смена пароля |
-| `task04-repo-ui` | Создание репозитория в интерфейсе |
-| `task05-repo-api` | Список репозиториев через API |
-| `task06-build-app` | Приложение и архив |
-| `task07-upload` | Публикация артефакта |
-| `task08-ui-artifact` | Артефакт в интерфейсе |
-| `task09-download` | Скачивание |
-| `task10-verify` | Проверка целостности (sha256) |
-| `task11-new-version` | Выпуск версии 1.0.1 |
-| `task12-file-info` | Паспорт артефакта через API |
-| `task13-pipe` | Конвейер: достаём sha256 |
-| `task14-checksum` | Загрузка с проверкой суммы |
-| `task15-aql` | Поиск по хранилищу (AQL) |
+## task03-login
+![task03-login](image.png)
 
-**Про-уровень**
+## task04-repo-ui
+![task04-repo-ui](image1.png)
 
-| Папка | Тема |
-|---|---|
-| `pro01-cleanup` | Retention: чистка старых версий |
-| `pro02-publish` | Полноценный скрипт публикации |
-| `pro03-deploy` | Скрипт деплоя последней версии |
-| `pro04-permissions` | Права доступа |
-| `pro05-secrets` | Пароли вне кода (env, .netrc) |
-| `pro06-remote` | Remote-репозиторий и кэш |
-| `pro07-virtual` | Virtual-репозиторий |
-| `pro08-promotion` | Promotion: из dev в прод |
-| `pro09-pipeline` | Мини-CI/CD: publish + deploy |
-| `pro10-ci` | GitHub Actions |
+## task05-repo-api
+```
+$ curl -u admin:password http://localhost:8081/artifactory/api/repositories
+[ {
+  "key" : "example-repo-local",
+  "description" : "Example artifactory repository",
+  "type" : "LOCAL",
+  "url" : "http://localhost:8081/artifactory/example-repo-local",
+  "packageType" : "Generic"
+}, {
+  "key" : "myapp-local",
+  "description" : "",
+  "type" : "LOCAL",
+  "url" : "http://localhost:8081/artifactory/myapp-local",
+  "packageType" : "Generic"
+} ]
+```
 
-## Оценка
+## task06-build-app
+```
+$ tar -tzf myapp-1.0.0.tar.gz
+./
+./main.py
+./VERSION
+```
 
-- task01–task15 — «удовлетворительно»;
-- база + любые четыре из pro — «хорошо»;
-- база + все pro — «отлично».
+## task07-upload
+```
+$ ./upload.sh
+{
+  "repo" : "myapp-local",
+  "path" : "/myapp/1.0.0/myapp-1.0.0.tar.gz",
+  "created" : "2026-12-03T13:21:59.718Z",
+  "createdBy" : "admin",
+  "downloadUri" : "http://localhost:8081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz",
+  "mimeType" : "application/x-gzip",
+  "size" : "221",
+  "checksums" : {
+    "sha1" : "efe4018c1a2c92b446eac7b9d01d71a684286c77",
+    "md5" : "2e95babb4a1578bf06561ac9234d37c8",
+    "sha256" : "c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295"
+  },
+  "originalChecksums" : {
+    "sha256" : "c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295"
+  },
+  "uri" : "http://localhost:8081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz"
+}
+```
 
-## Если что-то не работает
+## task08-ui-artifacts
 
-- Стенд долго стартует — нормально до 3–7 минут: `docker compose logs -f`.
-- UI не открывается, хотя API жив — проверьте, что в `docker-compose.yml`
-  есть строка `JF_JFCONNECT_ENABLED: "false"` (сервис JFConnect в некоторых
-  окружениях ломает загрузку интерфейса).
-- `401 Unauthorized` — не тот пароль (нужен заданный при первом входе).
-- `400 ... Artifactory Pro` — функция только в платной версии, нормально.
-- Начать заново: `docker compose down -v && docker compose up -d`.
+![task08-ui-artifacts](image2.png)
+
+## task09-download
+
+```
+$ ls -la myapp-1.0.0.tar.gz
+-rw-r--r-- 1 vikto 197121 221 Dec  3 16:44 myapp-1.0.0.tar.gz
+```
+
+## task10-verify
+```
+$ shasum -a 256 myapp-1.0.0.tar.gz
+c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295 *myapp-1.0.0.tar.gz
+```
+
+```
+$ curl -s -u admin:password \
+  http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz \
+  | grep sha256
+    "sha256" : "c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295"
+    "sha256" : "c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295"
+```
+
+## task11-new-version
+![task11-new-version](image3.png)
+
+## task12-file-info
+```
+$ curl -s -u admin:password \
+  http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz
+{
+  "repo" : "myapp-local",
+  "path" : "/myapp/1.0.0/myapp-1.0.0.tar.gz",
+  "created" : "2026-12-03T13:21:59.718Z",
+  "createdBy" : "admin",
+  "lastModified" : "2026-12-03T13:21:59.718Z",
+  "modifiedBy" : "admin",
+  "lastUpdated" : "2026-12-03T13:21:59.815Z",
+  "downloadUri" : "http://localhost:8081/artifactory/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz",
+  "mimeType" : "application/x-gzip",
+  "size" : "221",
+  "checksums" : {
+    "sha1" : "efe4018c1a2c92b446eac7b9d01d71a684286c77",
+    "md5" : "2e95babb4a1578bf06561ac9234d37c8",
+    "sha256" : "c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295"
+  },
+  "originalChecksums" : {
+    "sha256" : "c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295"
+  },
+  "uri" : "http://localhost:8081/artifactory/api/storage/myapp-local/myapp/1.0.0/myapp-1.0.0.tar.gz"
+}
+```
+
+## task13-pipe
+
+```
+$ ./info.sh
+c7dfb7d1c42d89e01cabf78af9ea5b61ab6fb9ed2a6c171fc4ba4f2bdedc6295
+```
+
+## task14-checksum
+```
+$ ./checked-upload.sh
+{
+  "repo" : "myapp-local",
+  "path" : "/myapp/1.0.1-checked/myapp-1.0.1.tar.gz",
+  "created" : "2026-12-03T14:31:58.193Z",
+  "createdBy" : "admin",
+  "downloadUri" : "http://localhost:8081/artifactory/myapp-local/myapp/1.0.1-checked/myapp-1.0.1.tar.gz",
+  "mimeType" : "application/x-gzip",
+  "size" : "225",
+  "checksums" : {
+    "sha1" : "bba447a24dfb11a6db2722a31956fcc60dc580aa",
+    "md5" : "6d5a0db788f61093c1a4ce2c866de65c",
+    "sha256" : "48543244ecf458060ab056d2d8ef3c554a5aafe0a9feec6c5ee97d723b97471e"
+  },
+  "originalChecksums" : {
+    "sha256" : "48543244ecf458060ab056d2d8ef3c554a5aafe0a9feec6c5ee97d723b97471e"
+  },
+  "uri" : "http://localhost:8081/artifactory/myapp-local/myapp/1.0.1-checked/myapp-1.0.1.tar.gz"
+}
+HTTP-ъюф: 201
+```
+
+```
+$ ./checked-upload.sh
+{
+  "errors" : [ {
+    "status" : 409,
+    "message" : "Checksum policy 'LocalRepoChecksumPolicy: CLIENT' rejected the artifact 'myapp-local:myapp/1.0.1-checked/myapp-1.0.1.tar.gz'. Checksums info: ChecksumsInfo{checksums={SHA-1=ChecksumInfo{type=SHA-1, original='null', actual='bba447a24dfb11a6db2722a31956fcc60dc580aa'}, MD5=ChecksumInfo{type=MD5, original='null', actual='6d5a0db788f61093c1a4ce2c866de65c'}, SHA-256=ChecksumInfo{type=SHA-256, original='0000', actual='48543244ecf458060ab056d2d8ef3c554a5aafe0a9feec6c5ee97d723b97471e'}}}"
+  } ]
+}
+HTTP-ъюф: 409
+```
+
+## task15-aql
+```
+$ curl -s -u admin:password -X POST \
+  -H "Content-Type: text/plain" \
+  -d 'items.find({"repo": "myapp-local", "path": {"$match": "myapp/1.0.0*"}})' \
+  http://localhost:8081/artifactory/api/search/aql
+
+{
+"results" : [ {
+  "repo" : "myapp-local",
+  "path" : "myapp/1.0.0",
+  "name" : "myapp-1.0.0.tar.gz",
+  "type" : "file",
+  "size" : 221,
+  "created" : "2026-12-03T13:21:59.718Z",
+  "created_by" : "admin",
+  "modified" : "2026-12-03T13:21:59.718Z",
+  "modified_by" : "admin",
+  "updated" : "2026-12-03T13:21:59.815Z"
+} ],
+"range" : {
+  "start_pos" : 0,
+  "end_pos" : 1,
+  "total" : 1
+}
+}
+```
+
+## pro01-cleanup
+
+```bash
+#!/usr/bin/env bash
+# cleanup.sh — оставляет 2 последние версии myapp, остальные удаляет
+set -euo pipefail
+
+PASSWORD="password"   # ВПИШИТЕ пароль
+REPO="myapp-local"
+ART_URL="http://localhost:8081/artifactory"
+KEEP=2
+
+versions=$(curl -fsS -u "admin:$PASSWORD" "$ART_URL/api/storage/$REPO/myapp/" \
+  | grep -o '"uri" : "/[^"]*"' \
+  | sed 's#"uri" : "/##; s#"##' \
+  | sort -V)
+
+total=$(echo "$versions" | wc -l | tr -d ' ')
+echo "Найдено версий: $total, оставляем последние $KEEP"
+
+to_delete=$(echo "$versions" | head -n "$((total - KEEP))")
+
+for v in $to_delete; do
+  # ВПИШИТЕ HTTP-метод удаления:
+  curl -fsS -u "admin:$PASSWORD" -X DELETE -o /dev/null "$ART_URL/$REPO/myapp/$v/"
+  echo "Удалено: $v"
+done
+```
+
+```
+$ curl -s -u admin:password \
+  http://localhost:8081/artifactory/api/storage/myapp-local/myapp/ | grep uri
+    "uri" : "/1.0.3",
+    "uri" : "/1.0.4",
+  "uri" : "http://localhost:8081/artifactory/api/storage/myapp-local/myapp"
+```
+
+## pro02-publish
+```bash
+#!/usr/bin/env bash
+# publish.sh — упаковка и публикация артефакта с проверкой результата
+# Использование: ./publish.sh <версия>
+set -euo pipefail
+
+VERSION="${1:?Использование: ./publish.sh <версия>}"
+PASSWORD="password"   # ВПИШИТЕ пароль
+REPO="myapp-local"
+ART_URL="http://localhost:8081/artifactory"
+ART_NAME="myapp-$VERSION.tar.gz"
+
+# 1. ВПИШИТЕ команду упаковки каталога myapp в архив $ART_NAME
+#    (вы делали это в задании 6):
+tar -czf "$ART_NAME" -C ../task06-build-app/myapp .
+
+# 2. Загружаем и запоминаем HTTP-код ответа
+CODE=$(curl -s -u "admin:$PASSWORD" -o /dev/null -w "%{http_code}" \
+  -T "$ART_NAME" \
+  "$ART_URL/$REPO/myapp/$VERSION/$ART_NAME")
+
+# 3. ВПИШИТЕ код успешной загрузки:
+if [[ "$CODE" == "201" ]]; then
+  echo "Опубликовано: $REPO/myapp/$VERSION/$ART_NAME"
+else
+  echo "Ошибка публикации: HTTP $CODE" >&2
+  exit 1
+fi
+```
+
+```
+$ ./publish.sh 1.1.0
+Опубликовано: myapp-local/myapp/1.1.0/myapp-1.1.0.tar.gz
+```
+
+## pro03-deploy
+```bash
+#!/usr/bin/env bash
+# deploy.sh — находит последнюю версию myapp и распаковывает в deploy/
+set -euo pipefail
+
+PASSWORD="password"   # ВПИШИТЕ пароль
+REPO="myapp-local"
+ART_URL="http://localhost:8081/artifactory"
+
+versions=$(curl -fsS -u "admin:$PASSWORD" "$ART_URL/api/storage/$REPO/myapp/" \
+  | grep -o '"uri" : "/[^"]*"' \
+  | sed 's#"uri" : "/##; s#"##' \
+  | sort -V)
+
+# 1. ВПИШИТЕ: как взять последнюю строку списка:
+latest=$(echo "$versions" | tail -n 1)
+echo "Последняя версия: $latest"
+
+file="myapp-$latest.tar.gz"
+curl -fsS -u "admin:$PASSWORD" -o "/tmp/$file" \
+  "$ART_URL/$REPO/myapp/$latest/$file"
+
+rm -rf deploy && mkdir deploy
+# 2. ВПИШИТЕ команду распаковки /tmp/$file в каталог deploy:
+tar -xzf "/tmp/$file" -C deploy
+
+echo "Развёрнута версия: $(cat deploy/VERSION)"
+```
+
+```
+$ ./deploy.sh
+Последняя версия: 1.1.0
+Развёрнута версия: 1.0.4
+```
+
+```
+$ ./deploy.sh
+Последняя версия: 1.1.1
+Развёрнута версия: 1.1.1
+```
+
+## pro04-permissions
+```
+$ curl -u developer:Developer123 -T test.txt \
+  -w "\nHTTP-код: %{http_code}\n" \
+  http://localhost:8081/artifactory/myapp-local/developer-test/test.txt
+{
+  "repo" : "myapp-local",
+  "path" : "/developer-test/test.txt",
+  "created" : "2026-12-04T11:12:24.981Z",
+  "createdBy" : "developer",
+  "downloadUri" : "http://localhost:8081/artifactory/myapp-local/developer-test/test.txt",
+  "mimeType" : "text/plain",
+  "size" : "5",
+  "checksums" : {
+    "sha1" : "4e1243bd22c66e76c2ba9eddc1f91394e57f9f83",
+    "md5" : "d8e8fca2dc0f896fd7cb4cb0031ba249",
+    "sha256" : "f2ca1bb6c7e907d06dafe4687e579fce76b37e4e93b7605022da52e6ccc26fd2"
+  },
+  "originalChecksums" : {
+    "sha256" : "f2ca1bb6c7e907d06dafe4687e579fce76b37e4e93b7605022da52e6ccc26fd2"
+  },
+  "uri" : "http://localhost:8081/artifactory/myapp-local/developer-test/test.txt"
+}
+HTTP-ъюф: 201
+```
+
+```
+$ curl -u developer:Developer123 -X DELETE \
+  -w "\nHTTP-код: %{http_code}\n" \
+  http://localhost:8081/artifactory/myapp-local/developer-test/test.txt
+{
+  "errors" : [ {
+    "status" : 403,
+    "message" : "Artifact deletion error: Not enough permissions to delete/overwrite all artifacts under 'myapp-local/developer-test/test.txt' (user: 'developer' needs DELETE permission)."
+  } ]
+}
+HTTP-ъюф: 403
+```
+
+Почему CI-пользователю не дают право удалять?
+Существует принцип согласно которому пользователю нужно выдать только необходимые для задачи права. В CI-пайплане обычно происходит загрузка, тестирование, сброка, загрузка в хранилище. Для выполнения этих действий не нужны права на удаление
