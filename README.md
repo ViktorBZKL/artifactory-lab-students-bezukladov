@@ -485,7 +485,7 @@ curl: try 'curl --help' or 'curl --manual' for more information
 Какой из способов выбрали бы для CI-сервера и почему?
 Я бы использовал метод с переменной окружения, пароль можно записать в хранилище секретов CI и использовать его при необходимости.
 
-## pro06-secrets
+## pro06-remote
 ```
 $ time curl -s -u admin:password -o /dev/null \
   http://localhost:8081/artifactory/maven-central/junit/junit/4.13.2/junit-4.13.2.jar
